@@ -1,0 +1,121 @@
+---
+title: "Residential Energy Consumption Statistical Analysis and Testing"
+subtitle: "DATA606: Final Project"
+author: "Ellie Wilser"
+editor: visual
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-location: left
+    toc-depth: 3
+    code-fold: true
+    code-summary: "Show code"
+    code-tools: true
+    df-print: paged
+    smooth-scroll: true
+    embed-resources: true
+execute:
+  message: false
+  warning: false
+---
+
+## Introduction
+
+Currently, the most common way to evaluate or estimate residential energy usage is square footage. The EIA publishes estimates for energy usage based on square footage bands. This is widely used in carbon emissions calculating, and I am curious if number of occupants can better estimate energy usage in residential buildings.
+
+## Proposal
+
+### Data Preparation
+
+```{r Data-Preparation}
+
+library(dplyr) 
+raw_recs <- read.csv("https://www.eia.gov/consumption/residential/data/2020/csv/recs2020_public_v7.csv")
+
+recs <- raw_recs |>
+  select(DOEID, TOTALBTU, SQFTEST, NHSLDMEM, NWEIGHT, TYPEHUQ, REGIONC) |>
+  filter(!is.na(TOTALBTU), SQFTEST > 0, NHSLDMEM > 0)
+```
+
+### Research Question
+
+I will be evaluating square footage relationship to energy consumption (BTU) and comparing with number of occupants. I will be answering the following questions:
+
+Among U.S. households, which is the stronger predictor of total annual energy consumption (BTU): square footage or number of household members? Does a multiple regression model including both predictors perform better than either predictor alone?
+
+### Cases
+
+The cases in this data are individual US households.
+
+### Data Collection
+
+The U.S Energy Information Administration (EIA) collects data for the RECS through a process combining a household survey and a mandatory energy supplier survey (ESS).
+
+The first phase involves a voluntary survey distributed through the United States Postal Survey. This is where the information on housing unit characteristics, appliance types and heating/cooling equipment comes from.
+
+The second phase involves sending a mandatory survey to energy providers of the participating households.
+
+### Type of Study
+
+Since this data is received through an observational study, we will not be able to determine causation, but an associated between number of occupants, SQFT and energy usage.
+
+### Data Source
+
+The data set can be found on the EIA website, and it is linked below:
+
+<https://www.eia.gov/consumption/residential/data/2020/>
+
+### Variable Descriptions
+
+| **Variable** | **Description** | **Type** | **Role** | **Units** |
+|---------------|---------------|---------------|---------------|---------------|
+| DOEID | Unique identifier for each household in the survey | Identifier | ID | None |
+| TOTALBTU | Total annual energy use (electricity, natural gas, propane, and fuel oil) | Numerical | Response | Thousand BTU |
+| SQFTEST | Respondent reported square footage of the housing unit | Numerical | Explanatory | Square feet |
+| NHSLDMEM | Number of household members | Numerical | Explanatory | People |
+| NWEIGHT | Final sampling weight: number of U.S. households each case represents | Numerical | Survey weight | Households |
+| TYPEHUQ | Housing unit type: 1 = mobile home, 2 = single-family detached, 3 = single-family attached, 4 = apartment in 2-4 unit building, 5 = apartment in 5+ unit building | Categorical | Grouping | None |
+| REGIONC | Census region: Northeast, Midwest, South, or West | Categorical | Grouping | None |
+
+### Summary Statistics
+
+```{r Summary-Statistics}
+summary(recs[, c("TOTALBTU", "SQFTEST", "NHSLDMEM")])
+```
+
+### Box Plots
+
+```{r Box-Plots}
+library(ggplot2)
+
+ggplot(recs, aes(y = TOTALBTU)) +
+  geom_boxplot() +
+  labs(title = "Total Annual Energy Use", y = "Thousand BTU")
+
+ggplot(recs, aes(y = SQFTEST)) +
+  geom_boxplot() +
+  labs(title = "Square Footage", y = "Square feet")
+
+ggplot(recs, aes(y = NHSLDMEM)) +
+  geom_boxplot() +
+  labs(title = "Number of Household Members", y = "People")
+```
+
+### Energy Use by Number of Occupants
+
+```{r Box-Plot-Occupants}
+ggplot(recs, aes(x = factor(NHSLDMEM), y = TOTALBTU)) +
+  geom_boxplot() +
+  labs(title = "Total Energy Use by Number of Household Members",
+       x = "Household members", y = "Thousand BTU")
+```
+
+### Energy Use vs. Square Footage
+
+```{r Scatter-SQFT}
+ggplot(recs, aes(x = SQFTEST, y = TOTALBTU)) +
+  geom_point(alpha = 0.2) +
+  labs(title = "Total Energy Use vs. Square Footage",
+       x = "Square feet", y = "Thousand BTU")
+```
