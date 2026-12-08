@@ -1,5 +1,5 @@
 ---
-title: "Residential Energy Consumption Statistical Analysis and Testing"
+title: "Residential Energy Consumption: Testing BTU Estimations with Linear and Multilinear Models"
 subtitle: "DATA606: Final Project"
 author: "Ellie Wilser"
 editor: visual
@@ -9,7 +9,6 @@ format:
     toc: true
     toc-location: left
     toc-depth: 3
-    code-fold: true
     code-summary: "Show code"
     code-tools: true
     df-print: paged
@@ -30,11 +29,13 @@ Currently, the most common way to evaluate or estimate residential energy usage 
 
 ```{r Data-Preparation}
 
-library(dplyr) 
+library(dplyr)
+library(ggplot2)
+
 raw_recs <- read.csv("https://www.eia.gov/consumption/residential/data/2020/csv/recs2020_public_v7.csv")
 
 recs <- raw_recs |>
-  select(DOEID, TOTALBTU, SQFTEST, NHSLDMEM, NWEIGHT, TYPEHUQ, REGIONC) |>
+  select(DOEID, TOTALBTU, SQFTEST, NHSLDMEM, TYPEHUQ, REGIONC, starts_with("NWEIGHT")) |>
   filter(!is.na(TOTALBTU), SQFTEST > 0, NHSLDMEM > 0)
 ```
 
@@ -42,7 +43,7 @@ recs <- raw_recs |>
 
 I will be evaluating square footage relationship to energy consumption (BTU) and comparing with number of occupants. I will be answering the following questions:
 
-Among U.S. households, which is the stronger predictor of total annual energy consumption (BTU): square footage or number of household members? Does a multiple regression model including both predictors perform better than either predictor alone?
+Among U.S. households, which is the stronger predictor of total annual energy consumption (BTU): square footage or number of household occupants? Does a multiple regression model including both predictors perform better than either predictor alone?
 
 ### Cases
 
@@ -58,7 +59,7 @@ The second phase involves sending a mandatory survey to energy providers of the 
 
 ### Type of Study
 
-Since this data is received through an observational study, we will not be able to determine causation, but an associated between number of occupants, SQFT and energy usage.
+Since this data is received through an observational study, we will not be able to determine causation, but an association between number of occupants, SQFT and energy usage.
 
 ### Data Source
 
@@ -73,7 +74,7 @@ The data set can be found on the EIA website, and it is linked below:
 | DOEID | Unique identifier for each household in the survey | Identifier | ID | None |
 | TOTALBTU | Total annual energy use (electricity, natural gas, propane, and fuel oil) | Numerical | Response | Thousand BTU |
 | SQFTEST | Respondent reported square footage of the housing unit | Numerical | Explanatory | Square feet |
-| NHSLDMEM | Number of household members | Numerical | Explanatory | People |
+| NHSLDMEM | Number of household members (top-coded: 7 = 7 or more) | Numerical | Explanatory | People |
 | NWEIGHT | Final sampling weight: number of U.S. households each case represents | Numerical | Survey weight | Households |
 | TYPEHUQ | Housing unit type: 1 = mobile home, 2 = single-family detached, 3 = single-family attached, 4 = apartment in 2-4 unit building, 5 = apartment in 5+ unit building | Categorical | Grouping | None |
 | REGIONC | Census region: Northeast, Midwest, South, or West | Categorical | Grouping | None |
@@ -87,8 +88,6 @@ summary(recs[, c("TOTALBTU", "SQFTEST", "NHSLDMEM")])
 ### Box Plots
 
 ```{r Box-Plots}
-library(ggplot2)
-
 ggplot(recs, aes(y = TOTALBTU)) +
   geom_boxplot() +
   labs(title = "Total Annual Energy Use", y = "Thousand BTU")
@@ -119,3 +118,200 @@ ggplot(recs, aes(x = SQFTEST, y = TOTALBTU)) +
   labs(title = "Total Energy Use vs. Square Footage",
        x = "Square feet", y = "Thousand BTU")
 ```
+
+## Abstract
+
+Square footage is the most widely used predictor of residential energy consumption, and the U.S. Energy Information Administration (EIA) reports consumption estimates by square footage band. This project examines whether the number of occupants is a stronger predictor of household energy use, and whether a multiple regression model combining square footage and occupants outperforms either predictor alone. To answer this, I used the EIA's 2020 Residential Energy Consumption Survey (RECS), which includes 18,496 U.S. households. After log transforming BTUs and SQFT, I created three weighted linear models: SQFT only, number of occupants only, and SQFT and number of occupants together. The SQFT model performed much better than the occupants model, with an adjusted R^2^ of 0.340 compared to 0.088. The multi-linear model had the highest adjusted R\^2 at 0.363, and an ANOVA showed it performs significantly better than the SQFT model (F = 674.0, p \< 0.001). However, adding number of occupants only reduces the RSS by about 3.5%.Overall, SQFT explains most of the variation in energy usage, and number of occupants only adds a small improvement.
+
+## Data Cleaning and Exploratory Data Analysis
+
+### Missing Values
+
+I will start by doing basic data cleaning and preparation. In the RECS survey, negative numbers symbolize missing values, so I will convert all negative numbers to NA.
+
+```{r Missing-Values}
+recs <- recs |>
+  mutate(across(where(is.numeric), ~ ifelse(. < 0, NA, .)))
+```
+
+### Log Transformation
+
+Before I start my statistical testing, I will conduct some basic exploratory data analysis. In particular, I am checking for skewed variables that need log transformations
+
+```{r Energy-Usage-Histogram}
+ggplot(recs, aes(TOTALBTU)) + geom_histogram()
+```
+
+```{r SQFT-Histogram}
+ggplot(recs, aes(SQFTEST)) + geom_histogram()
+```
+
+The histograms above show that both energy usage and square footage are skewed to the right. These variables will benefit from log transformations. I have to check there are no values in my dataset equal to 0 which will create an `inf` value.
+
+```{r Checking-for-Zero}
+summary(recs$TOTALBTU)
+summary(recs$SQFTEST)
+```
+
+Since there are no zero values, we are able to do the log transformations.
+
+```{r Log-Transformations}
+recs <- recs |> mutate(log_btu = log(TOTALBTU), log_sqft = log(SQFTEST))
+```
+
+### Outliers
+
+The log transformation above accounts for the outliers and helps decreases their influence, but I'm curious how the outliers appear when comparing the explanatory and response variables. I will first create an outlier function, then prepare data for a scatter plot compare BTUs and SQFT, and BTUs and number of occupants.
+
+```{r Outlier-Function}
+is_outlier <- function(x) {
+  q <- quantile(x, c(.25, .75), na.rm = TRUE)
+  iqr <- q[2] - q[1]
+  x < q[1] - 1.5 * iqr | x > q[2] + 1.5 * iqr
+}
+```
+
+```{r Graph-Data-Prep}
+plot_data <- recs |>
+  mutate(outlier = is_outlier(log_btu) | is_outlier(log_sqft))
+```
+
+```{r Outlier-Graph-BTU-SQFT}
+ggplot(plot_data, aes(log_sqft, log_btu, color = outlier)) +
+  geom_point(alpha = 0.4, size = 1.2) +
+  scale_color_manual(values = c(`FALSE` = "grey", `TRUE` = "orange"),
+                     labels = c("Typical", "Outlier")) +
+  labs(x = "Square footage (log scale)", y = "Total energy use, BTU (log scale)",
+       color = NULL, title = "Home size vs. energy use") +
+  theme_minimal()
+```
+
+```{r Outlier-Graph-BTU-Occupants}
+plot_data_2 <- recs |>
+  mutate(outlier = is_outlier(log_btu))
+
+ggplot(plot_data_2, aes(NHSLDMEM, log_btu, color = outlier)) +
+  geom_point(alpha = 0.4, size = 1.2) +
+  scale_color_manual(values = c(`FALSE` = "grey", `TRUE` = "orange"),
+                     labels = c("Typical", "Outlier")) +
+  labs(x = "Number of Occupants", y = "Total energy use, BTU (log scale)",
+       color = NULL, title = "Number of occupants vs. energy use") +
+  theme_minimal()
+```
+
+From the graphs above, it does not appear there is a linear relationship between number of occupants and BTUs alone, but there appears to be a stronger relationship between SQFT and BTUs. The outliers appear to follow a similar trend as the typical data points. The outliers will be left in for statistical testing.
+
+## Linear Models
+
+```{r Linear-Models}
+m1 <- lm(data = recs, log_btu ~ log_sqft, weights = NWEIGHT)
+m2 <- lm(data = recs, log_btu ~ NHSLDMEM, weights = NWEIGHT)
+m3 <- lm(data = recs, log_btu ~ log_sqft + NHSLDMEM, weights = NWEIGHT)
+
+summary(m1)
+
+summary(m2)
+
+summary(m3)
+```
+
+Home size is the dominant driver of household energy use. Each additional occupant adds about 8% more energy beyond what home size explains, and together the two explain about 36% of the variation.
+
+### Model Comparison
+
+From the initial summaries of models, it can be seen that the linear SQFT model and multi-linear SQFT and \# of Occupants performed the best. However, they had very similar adjusted R^2^. To decide whenever there is a significant difference between the two models, I will conduct an ANOVA.
+
+```{r Model-Comparison}
+model_comparison <- data.frame(
+  Model = c("m1: log(SQFT)", "m2: Occupants", "m3: log(SQFT) + Occupants"),
+  Adj_R_squared = sapply(list(m1, m2, m3), function(m) summary(m)$adj.r.squared)
+)
+model_comparison$Adj_R_squared <- round(model_comparison$Adj_R_squared, 3)
+model_comparison
+
+anova(m1, m3)
+```
+
+The ANOVA shows that the multi-linear model does perform better than the simple linear model using just SQFT. However, adding \# of Occupants only reduces the RSS by about 3.5%.
+
+### Checking Conditions
+
+Linear regression assumes a linear relationship, nearly normal residuals, constant variability of residuals, and independent observations. I check these for the full model and SQFT model.
+
+```{r Residual-Plots}
+diag_data_m1 <- data.frame(fitted = fitted(m1), residuals = resid(m1))
+diag_data_m3 <- data.frame(fitted = fitted(m3), residuals = resid(m3))
+
+ggplot(diag_data_m1, aes(fitted, residuals)) +
+  geom_point(alpha = 0.2) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "red") +
+  labs(title = "Residuals vs. Fitted Values (m1)",
+       x = "Fitted log(BTU)", y = "Residuals") +
+  theme_minimal()
+
+ggplot(diag_data_m1, aes(residuals)) +
+  geom_histogram(bins = 50) +
+  labs(title = "Distribution of Residuals (m1)", x = "Residuals", y = "Count") +
+  theme_minimal()
+
+ggplot(diag_data_m1, aes(sample = residuals)) +
+  stat_qq(alpha = 0.2) +
+  stat_qq_line(color = "red") +
+  labs(title = "Normal Q-Q Plot of Residuals (m1)",
+       x = "Theoretical quantiles", y = "Sample quantiles") +
+  theme_minimal()
+
+
+ggplot(diag_data_m3, aes(fitted, residuals)) +
+  geom_point(alpha = 0.2) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "red") +
+  labs(title = "Residuals vs. Fitted Values (m3)",
+       x = "Fitted log(BTU)", y = "Residuals") +
+  theme_minimal()
+
+ggplot(diag_data_m3, aes(residuals)) +
+  geom_histogram(bins = 50) +
+  labs(title = "Distribution of Residuals (m3)", x = "Residuals", y = "Count") +
+  theme_minimal()
+
+ggplot(diag_data_m3, aes(sample = residuals)) +
+  stat_qq(alpha = 0.2) +
+  stat_qq_line(color = "red") +
+  labs(title = "Normal Q-Q Plot of Residuals (m3)",
+       x = "Theoretical quantiles", y = "Sample quantiles") +
+  theme_minimal()
+```
+
+From the plots above it can be seen that both models meet the linearity condition. The residuals are randomly spread around zero and there is no curved pattern. The vertical stripes in the residual plots come from square footage being reported in rounded values, not from a problem with the model.
+
+Both models also meet the constant variability condition. The spread of the residuals stays roughly the same across the fitted values, with only a slight narrowing at the highest fitted values.
+
+The residuals are not perfectly normal. The histograms and Q-Q plots show the residuals are slightly left skewed, with a long lower tail of households that use much less energy than predicted. However, the center of the distribution follows the normal line closely, and with over 18,000 observations, this skew is not a major concern.
+
+Lastly, the independence condition is met. The RECS households were randomly sampled and make up far less than 10% of all U.S. households, so the observations can be treated as independent.
+
+## Conclusion
+
+The goal of this project was to determine whether number of occupants or square footage is the stronger predictor of residential energy usage, and if a model using both predictors performs better than either one alone. SQFT is clearly the stronger predictor.
+
+The SQFT model had an adjusted R\^2 of 0.340, while the number of occupants model only had an adjusted R\^2 of 0.088. The multilinear model performed the best with an adjusted R\^2 of 0.363, and the ANOVA showed this improvement was statistically significant. However, adding number of occupants only reduced the RSS by about 3.5%, so the improvement is small.
+
+This finding supports the current ways of estimating energy usage by SQFT used by the EIA.
+
+### Limitations
+
+The residuals were slightly left skewed, with a long tail of households using much less energy than predicted. In addition, number of household members is top-coded at 7, so larger households are grouped together.
+
+Even the best model only explains about 36% of the variation in energy usage, so there are other important factors not included in these models.
+
+### Future Research
+
+In the future, I would like to add housing unit type and census region to the model, since climate and type of home likely have a large effect on energy usage. It would also be interesting to repeat this analysis with the 2024 RECS once total BTU data is available.
+
+## References
+
+Diez, D., Çetinkaya-Rundel, M., & Barr, C. D. (2019). *OpenIntro statistics* (4th ed.). OpenIntro. <https://www.openintro.org/book/os/>
+
+U.S. Energy Information Administration. (2023). *2020 Residential Energy Consumption Survey (RECS) public use microdata file* (Version 7) \[Data set\]. <https://www.eia.gov/consumption/residential/data/2020/csv/recs2020_public_v7.csv>
+
+## 
