@@ -307,12 +307,3 @@ Adj. R² for both
 :::
 :::::
 
-## References {.smaller}
-
-Diez, D., Çetinkaya-Rundel, M., & Barr, C. D. (2019). *OpenIntro statistics* (4th ed.). OpenIntro. <https://www.openintro.org/book/os/>
-
-U.S. Energy Information Administration. (2023). *2020 Residential Energy Consumption Survey (RECS) public use microdata file* (Version 7) \[Data set\]. <https://www.eia.gov/consumption/residential/data/2020/csv/recs2020_public_v7.csv>
-
-## Thank You {.center}
-
-Questions?
