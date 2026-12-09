@@ -57,7 +57,7 @@ rss_drop <- (a$RSS[1] - a$RSS[2]) / a$RSS[1] * 100
 occ_pct  <- (exp(coef(m3)[["NHSLDMEM"]]) - 1) * 100
 ```
 
-## Background
+## Background {.smaller}
 
 - Survey results from the EIA are used widely across the US in many application
 
@@ -76,13 +76,14 @@ occ_pct  <- (exp(coef(m3)[["NHSLDMEM"]]) - 1) * 100
 
   - Unit of Energy that combines all energy a home uses (Electricity and Heating/Cooling Sources)
 
-## Abstract
+
+## Abstract {.smaller}
+
+### Background
+Square footage is the most widely used predictor of residential energy consumption, and the U.S. Energy Information Administration (EIA) reports consumption estimates by square footage band. 
 
 ### Research Question
-
-Which is the stronger predictor of a household's total annual energy use (BTUs): SQFT or number of occupants?
-
-Does a multi-linear model with both do better than either one alone?
+Which is the stronger predictor of a household's total annual energy use (BTUs): SQFT or number of occupants? Does a multi-linear model with both do better than either one alone?
 
 ### Results
 
@@ -306,4 +307,12 @@ Adj. R² for both
 - Repeat with the 2024 RECS once total BTU data is available
 :::
 :::::
+
+## References
+
+Anthropic. (2026). Claude Opus 5.5. https://claude.ai 
+
+Diez, D., Çetinkaya-Rundel, M., & Barr, C. D. (2019). OpenIntro statistics (4th ed.). OpenIntro. https://www.openintro.org/book/os/
+
+U.S. Energy Information Administration. (2023). 2020 Residential Energy Consumption Survey (RECS) public use microdata file (Version 7) [Data set]. https://www.eia.gov/consumption/residential/data/2020/csv/recs2020_public_v7.csv
 

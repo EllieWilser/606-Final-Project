@@ -19,11 +19,23 @@ execute:
   warning: false
 ---
 
+## Abstract
+
+Square footage is the most widely used predictor of residential energy consumption, and the U.S. Energy Information Administration (EIA) reports consumption estimates by square footage band. This project examines whether the number of occupants is a stronger predictor of household energy use, and whether a multiple regression model combining square footage and occupants outperforms either predictor alone.
+
+To answer this, I used the EIA's 2020 Residential Energy Consumption Survey (RECS), which includes 18,496 U.S. households. After log transforming BTUs and SQFT, I created three weighted linear models: SQFT only, number of occupants only, and SQFT and number of occupants together.
+
+The SQFT model performed much better than the occupants model, with an adjusted R^2^ of 0.340 compared to 0.088. The multi-linear model had the highest adjusted R\^2 at 0.363, and an ANOVA showed it performs significantly better than the SQFT model (F = 674.0, p \< 0.001). However, adding number of occupants only reduces the RSS by about 3.5%.Overall, SQFT explains most of the variation in energy usage, and number of occupants only adds a small improvement.
+
+## Research Question
+
+I will be evaluating square footage relationship to energy consumption (BTU) and comparing with number of occupants. I will be answering the following questions:
+
+Among U.S. households, which is the stronger predictor of total annual energy consumption (BTU): square footage or number of household occupants? Does a multiple regression model including both predictors perform better than either predictor alone?
+
 ## Introduction
 
 Currently, the most common way to evaluate or estimate residential energy usage is square footage. The EIA publishes estimates for energy usage based on square footage bands. This is widely used in carbon emissions calculating, and I am curious if number of occupants can better estimate energy usage in residential buildings.
-
-## Proposal
 
 ### Data Preparation
 
@@ -38,12 +50,6 @@ recs <- raw_recs |>
   select(DOEID, TOTALBTU, SQFTEST, NHSLDMEM, TYPEHUQ, REGIONC, starts_with("NWEIGHT")) |>
   filter(!is.na(TOTALBTU), SQFTEST > 0, NHSLDMEM > 0)
 ```
-
-### Research Question
-
-I will be evaluating square footage relationship to energy consumption (BTU) and comparing with number of occupants. I will be answering the following questions:
-
-Among U.S. households, which is the stronger predictor of total annual energy consumption (BTU): square footage or number of household occupants? Does a multiple regression model including both predictors perform better than either predictor alone?
 
 ### Cases
 
@@ -118,10 +124,6 @@ ggplot(recs, aes(x = SQFTEST, y = TOTALBTU)) +
   labs(title = "Total Energy Use vs. Square Footage",
        x = "Square feet", y = "Thousand BTU")
 ```
-
-## Abstract
-
-Square footage is the most widely used predictor of residential energy consumption, and the U.S. Energy Information Administration (EIA) reports consumption estimates by square footage band. This project examines whether the number of occupants is a stronger predictor of household energy use, and whether a multiple regression model combining square footage and occupants outperforms either predictor alone. To answer this, I used the EIA's 2020 Residential Energy Consumption Survey (RECS), which includes 18,496 U.S. households. After log transforming BTUs and SQFT, I created three weighted linear models: SQFT only, number of occupants only, and SQFT and number of occupants together. The SQFT model performed much better than the occupants model, with an adjusted R^2^ of 0.340 compared to 0.088. The multi-linear model had the highest adjusted R\^2 at 0.363, and an ANOVA showed it performs significantly better than the SQFT model (F = 674.0, p \< 0.001). However, adding number of occupants only reduces the RSS by about 3.5%.Overall, SQFT explains most of the variation in energy usage, and number of occupants only adds a small improvement.
 
 ## Data Cleaning and Exploratory Data Analysis
 
@@ -313,5 +315,3 @@ In the future, I would like to add housing unit type and census region to the mo
 Diez, D., Çetinkaya-Rundel, M., & Barr, C. D. (2019). *OpenIntro statistics* (4th ed.). OpenIntro. <https://www.openintro.org/book/os/>
 
 U.S. Energy Information Administration. (2023). *2020 Residential Energy Consumption Survey (RECS) public use microdata file* (Version 7) \[Data set\]. <https://www.eia.gov/consumption/residential/data/2020/csv/recs2020_public_v7.csv>
-
-## 
