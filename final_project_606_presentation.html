@@ -442,7 +442,7 @@
   <meta name="generator" content="quarto-1.9.38">
 
   <meta name="author" content="Ellie Wilser">
-  <meta name="dcterms.date" content="2026-12-01">
+  <meta name="dcterms.date" content="2026-12-17">
   <title>Residential Energy Consumption</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1002,7 +1002,7 @@ Ellie Wilser
     </div>
 </div>
 
-  <p class="date">2026-12-01</p>
+  <p class="date">2026-12-17</p>
 </section>
 <section id="background" class="slide level2 smaller">
 <h2>Background</h2>
@@ -1028,8 +1028,6 @@ Ellie Wilser
 </section>
 <section id="abstract" class="slide level2 smaller">
 <h2>Abstract</h2>
-<h3 id="background-1">Background</h3>
-<p>Square footage is the most widely used predictor of residential energy consumption, and the U.S. Energy Information Administration (EIA) reports consumption estimates by square footage band.</p>
 <h3 id="research-question">Research Question</h3>
 <p>Which is the stronger predictor of a household’s total annual energy use (BTUs): SQFT or number of occupants? Does a multi-linear model with both do better than either one alone?</p>
 <h3 id="results">Results</h3>
@@ -1038,38 +1036,6 @@ Ellie Wilser
 <li>SQFT was the stronger predictor, with an adjusted R² of 0.340 vs. 0.088 for occupants.</li>
 <li>Using both was best (0.363) and significantly better, but it only reduced the RSS by about 3.5%.</li>
 </ul>
-</section>
-<section id="the-data" class="slide level2">
-<h2>The Data</h2>
-<div class="columns">
-<div class="column" style="width:45%;">
-<p><br></p>
-<div class="big-stat">
-<p>18,496</p>
-</div>
-<div class="stat-label">
-<p>U.S. households in the 2020 RECS</p>
-</div>
-</div><div class="column" style="width:55%;">
-<ul>
-<li>Source: EIA Residential Energy Consumption Survey</li>
-<li>Each case is one household</li>
-<li>Observational study, so association, not causation</li>
-</ul>
-</div></div>
-<aside class="notes">
-<p>RECS has two phases: a voluntary household survey by mail, then a mandatory survey of each household’s energy suppliers. That is where the BTU numbers come from. Negative values mean missing in RECS, so I converted them to NA. I kept households with BTU data, SQFT above 0 and at least one occupant.</p>
-<style type="text/css">
-span.MJX_Assistive_MathML {
-position:absolute!important;
-clip: rect(1px, 1px, 1px, 1px);
-padding: 1px 0 0 0!important;
-border: 0!important;
-height: 1px!important;
-width: 1px!important;
-overflow: hidden!important;
-display:block!important;
-}</style></aside>
 </section>
 <section id="variables" class="slide level2">
 <h2>Variables</h2>
@@ -1109,6 +1075,20 @@ display:block!important;
 </tr>
 </tbody>
 </table>
+</section>
+<section id="summary-statistics" class="slide level2">
+<h2>Summary Statistics</h2>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code>    TOTALBTU          SQFTEST         NHSLDMEM        NWEIGHT5    
+ Min.   :   1182   Min.   :  240   Min.   :1.000   Min.   :    0  
+ 1st Qu.:  45565   1st Qu.: 1100   1st Qu.:1.000   1st Qu.: 3957  
+ Median :  74180   Median : 1530   Median :2.000   Median : 6134  
+ Mean   :  83002   Mean   : 1724   Mean   :2.461   Mean   : 6679  
+ 3rd Qu.: 108535   3rd Qu.: 2160   3rd Qu.:3.000   3rd Qu.: 8987  
+ Max.   :1367548   Max.   :15000   Max.   :7.000   Max.   :30039  </code></pre>
+</div>
+</div>
 </section>
 <section id="btus-and-sqft-are-right-skewed" class="slide level2">
 <h2>BTUs and SQFT Are Right Skewed</h2>
@@ -1191,10 +1171,6 @@ display:block!important;
 </table>
 </div>
 </div>
-<ul>
-<li>SQFT explains much more than occupants.</li>
-<li>Each extra occupant adds about 8% more energy beyond home size.</li>
-</ul>
 <aside class="notes">
 <p>All three models use the RECS survey weights, NWEIGHT, so the results represent U.S. households.</p>
 <style type="text/css">
@@ -1263,6 +1239,38 @@ display:block!important;
 <li>Linearity, constant variability and independence are met.</li>
 <li>Residuals are slightly left skewed, but n is over 18,000.</li>
 </ul>
+</section>
+<section id="model-coefficients" class="slide level2">
+<h2>Model Coefficients</h2>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Home is larger by</th>
+<th style="text-align: center;">Calculation</th>
+<th style="text-align: left;">Expected energy use</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">10%</td>
+<td style="text-align: center;"><span class="math inline">\(1.10^{0.729} \approx 1.07\)</span></td>
+<td style="text-align: left;">about 7% higher</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">50%</td>
+<td style="text-align: center;"><span class="math inline">\(1.50^{0.729} \approx 1.34\)</span></td>
+<td style="text-align: left;">about 34% higher</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">100% (double)</td>
+<td style="text-align: center;"><span class="math inline">\(2^{0.729} \approx 1.66\)</span></td>
+<td style="text-align: left;">about 66% higher</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Each extra occupant adds about 8% more energy beyond home size.</li>
+</ul>
 <aside class="notes">
 <p>These are for m3. The SQFT-only model looks the same. The vertical stripes come from SQFT being reported in rounded values. Only slight narrowing at the highest fitted values. The left skew is a long tail of households using much less energy than predicted, but the center follows the normal line. Households were randomly sampled and are far less than 10% of U.S. households, so they are independent.</p>
 <style type="text/css">
@@ -1280,26 +1288,19 @@ display:block!important;
 <section id="conclusion" class="slide level2">
 <h2>Conclusion</h2>
 <div class="columns">
-<div class="column" style="width:33%;">
+<div class="column" style="width:50%;">
 <div class="big-stat">
 <p>0.339</p>
 </div>
 <div class="stat-label">
 <p>Adj. R² for SQFT</p>
 </div>
-</div><div class="column" style="width:33%;">
-<div class="big-stat">
-<p>0.088</p>
-</div>
-<div class="stat-label">
-<p>Adj. R² for occupants</p>
-</div>
-</div><div class="column" style="width:33%;">
+</div><div class="column" style="width:50%;">
 <div class="big-stat">
 <p>0.363</p>
 </div>
 <div class="stat-label">
-<p>Adj. R² for both</p>
+<p>Adj. R² for SQFT and Number of Occupants</p>
 </div>
 </div></div>
 <p><br></p>
@@ -1332,6 +1333,10 @@ display:block!important;
 <p>Anthropic. (2026). Claude Opus 5.5. https://claude.ai</p>
 <p>Diez, D., Çetinkaya-Rundel, M., &amp; Barr, C. D. (2019). OpenIntro statistics (4th ed.). OpenIntro. https://www.openintro.org/book/os/</p>
 <p>U.S. Energy Information Administration. (2023). 2020 Residential Energy Consumption Survey (RECS) public use microdata file (Version 7) [Data set]. https://www.eia.gov/consumption/residential/data/2020/csv/recs2020_public_v7.csv</p>
+</section>
+<section id="ai-disclosure" class="slide level2">
+<h2>AI Disclosure</h2>
+<p>Antropic Claide Opus 5.5 model was used to create the theme and base presentation QMD file from my analysis file.</p>
 
 </section>
     </div>
